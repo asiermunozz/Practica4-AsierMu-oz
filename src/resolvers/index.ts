@@ -107,9 +107,30 @@ export const resolvers = {
             }
             const id = new ObjectId(args.id);
             const collection = getColeccionAlumno();
+            const collectionAsignatura = getColeccionAsignatura();
 
-            return await collection.findOneAndDelete({ _id: id });
-        },
+            const todaslasAsignaturas = await collectionAsignatura.find().toArray()
+
+            const eliminado =  await collection.findOneAndDelete({ _id: id });
+
+            if (!eliminado){
+                return null 
+            }
+
+            for (const asignatura of todaslasAsignaturas) {
+                const alumnosActuales = (asignatura.alumnos ?? []) as ObjectId[];
+                const tieneAlumno = alumnosActuales.find((alumnoId) => alumnoId === id);
+
+                if (tieneAlumno) {
+                const nuevaListaAlumnos = alumnosActuales.filter(
+                (   alumnoId) => alumnoId !== id 
+            );
+            await collectionAsignatura.updateOne(
+                { _id: asignatura._id },
+                { $set: { alumnos: nuevaListaAlumnos } });
+                }
+            }
+        }, 
         crearAsignatura: async (_: unknown, args: { input: AsignaturaT }) => {
             const collection = getColeccionAsignatura();
             const nuevaAsignatura: AsignaturaT = {
@@ -153,8 +174,33 @@ export const resolvers = {
             if (!ObjectId.isValid(args.id)) {
                 return null;
             }
+            const id = new ObjectId(args.id);
             const collection = getColeccionAsignatura();
-            return await collection.findOneAndDelete({ _id: new ObjectId(args.id) });
+            const collectionAlumno = getColeccionAlumno();
+
+            const todosLosAlumnos = await collectionAlumno.find().toArray();
+            const eliminada = await collection.findOneAndDelete({ _id: id });
+
+            if (!eliminada) {
+                return null;
+            }
+
+            for (const alumno of todosLosAlumnos) {
+                const asignaturasActuales = (alumno.asignaturas ?? []) as ObjectId[];
+                const tieneAsignatura = asignaturasActuales.some((asigId) => asigId.equals(id));
+
+                if (tieneAsignatura) {
+                    const nuevaListaAsignaturas = asignaturasActuales.filter(
+                        (asigId) => !asigId.equals(id)
+                    );
+                    await collectionAlumno.updateOne(
+                        { _id: alumno._id },
+                        { $set: { asignaturas: nuevaListaAsignaturas } }
+                    );
+                }
+            }
+
+            return eliminada;
         },
         // MUTATION DE ENLACE / DESENLACE (si el schema la pide)
         matricularAlumno: async (_: unknown, args: { alumnoId: string, asignaturaId: string }) => {
