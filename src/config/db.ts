@@ -9,10 +9,10 @@ let coleccionB: Collection<AsignaturaT>; // inicializamos colección 2 (añade/b
 export const connectDb = async () => {
     await client.connect();
 
-    const db = client.db("NOMBRE_BD");
+    const db = client.db("CLASE");
 
-    coleccionA = db.collection<AlumnoT>("COLECCION_A");
-    coleccionB = db.collection<AsignaturaT>("COLECCION_B"); // añade/borra según el ejercicio
+    coleccionA = db.collection<AlumnoT>("COLECCION_ALUMNOS");
+    coleccionB = db.collection<AsignaturaT>("COLECCION_ASIGNATURAS"); // añade/borra según el ejercicio
 
     console.log("Conectado al Mongo");
 };
